@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CDA Level 1 模拟题库</title>
+<script src="questions.js"></script>
+<style>
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1f2329;
+  --sub: #6b7280;
+  --line: #e5e7eb;
+  --primary: #2563eb;
+  --primary-soft: #dbeafe;
+  --green: #16a34a;
+  --green-soft: #dcfce7;
+  --red: #dc2626;
+  --red-soft: #fee2e2;
+  --orange: #d97706;
+  --orange-soft: #fef3c7;
+  --radius: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+[data-theme="dark"] {
+  --bg: #111318;
+  --card: #1c1f26;
+  --text: #e5e7eb;
+  --sub: #9ca3af;
+  --line: #2d313a;
+  --primary: #3b82f6;
+  --primary-soft: #1e3a5f;
+  --green: #22c55e;
+  --green-soft: #14351f;
+  --red: #ef4444;
+  --red-soft: #3b1515;
+  --orange: #f59e0b;
+  --orange-soft: #3a2a0a;
+  --shadow: 0 1px 3px rgba(0,0,0,.3);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; font-size: 15px; line-height: 1.6;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 16px; padding-bottom: 90px; }
+
+/* ===== 顶栏 ===== */
+header {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.header-inner { max-width: 860px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 10px; }
+.logo { font-weight: 700; font-size: 16px; white-space: nowrap; }
+.logo b { color: var(--primary); }
+.stats-strip { display: flex; gap: 14px; margin-left: auto; font-size: 12px; color: var(--sub); white-space: nowrap; }
+.stats-strip b { color: var(--text); }
+.icon-btn {
+  border: 1px solid var(--line); background: var(--card); color: var(--text);
+  border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 14px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+/* ===== Tab 导航 ===== */
+nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  background: var(--card); border-top: 1px solid var(--line);
+  display: flex; justify-content: center;
+}
+nav .nav-inner { max-width: 860px; width: 100%; display: flex; }
+nav button {
+  flex: 1; padding: 10px 4px 12px; border: none; background: none; cursor: pointer;
+  color: var(--sub); font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-family: inherit;
+}
+nav button .ico { font-size: 20px; line-height: 1; }
+nav button.active { color: var(--primary); font-weight: 600; }
+.badge {
+  display: inline-block; min-width: 16px; height: 16px; line-height: 16px;
+  background: var(--red); color: #fff; border-radius: 8px; font-size: 10px; padding: 0 4px;
+}
+
+/* ===== 通用卡片 ===== */
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow);
+}
+.pill {
+  display: inline-block; padding: 1px 8px; border-radius: 20px; font-size: 11px; font-weight: 600;
+}
+.pill.single { background: var(--primary-soft); color: var(--primary); }
+.pill.multi { background: var(--orange-soft); color: var(--orange); }
+.pill.paper { background: var(--line); color: var(--sub); }
+
+/* ===== 题库 ===== */
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.search-box {
+  flex: 1; min-width: 200px; position: relative;
+}
+.search-box input {
+  width: 100%; padding: 9px 34px 9px 34px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--text); font-size: 14px; outline: none; font-family: inherit;
+}
+.search-box input:focus { border-color: var(--primary); }
+.search-box .mag { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--sub); font-size: 14px; pointer-events: none; }
+.search-box .clear {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  border: none; background: none; color: var(--sub); cursor: pointer; font-size: 16px; display: none;
+}
+.filter-btn {
+  border: 1px solid var(--line); background: var(--card); color: var(--sub);
+  border-radius: var(--radius); padding: 8px 12px; cursor: pointer; font-size: 13px; font-family: inherit;
+  white-space: nowrap;
+}
+.filter-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.result-count { font-size: 12px; color: var(--sub); margin-bottom: 8px; }
+mark { background: var(--orange-soft); color: inherit; border-radius: 2px; padding: 0 1px; }
+
+.q-title { font-weight: 600; margin: 8px 0 10px; }
+.q-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.opt-row {
+  display: flex; gap: 8px; padding: 7px 10px; border-radius: 8px; margin-bottom: 4px;
+  border: 1px solid transparent; font-size: 14px;
+}
+.opt-row .letter { font-weight: 700; flex-shrink: 0; }
+.opt-row.correct { background: var(--green-soft); border-color: var(--green); }
+.opt-row.correct .letter { color: var(--green); }
+.opt-row.wrong-pick { background: var(--red-soft); border-color: var(--red); }
+.opt-row.wrong-pick .letter { color: var(--red); }
+.reveal { margin-top: 10px; }
+.reveal-btn {
+  border: 1px dashed var(--line); background: none; color: var(--sub); border-radius: 8px;
+  padding: 5px 14px; cursor: pointer; font-size: 13px; font-family: inherit;
+}
+.answer-block {
+  margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--bg);
+  font-size: 13.5px; display: none;
+}
+.answer-block.show { display: block; }
+.answer-block .ans { color: var(--green); font-weight: 700; }
+.answer-block .exp { color: var(--sub); margin-top: 4px; }
+.answer-block .exp::before { content: "解析："; color: var(--primary); font-weight: 600; }
+.q-actions { display: flex; gap: 6px; margin-left: auto; }
+.mini-btn {
+  border: none; background: none; color: var(--sub); cursor: pointer; font-size: 12px; padding: 2px 6px;
+  border-radius: 6px; font-family: inherit;
+}
+.mini-btn:hover { background: var(--bg); color: var(--text); }
+.empty { text-align: center; color: var(--sub); padding: 50px 0; font-size: 14px; }
+
+/* ===== 模拟考试 ===== */
+.setup-card h3 { margin-bottom: 10px; font-size: 16px; }
+.paper-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.paper-opt {
+  border: 2px solid var(--line); border-radius: var(--radius); padding: 12px; cursor: pointer;
+  background: var(--card); text-align: center; transition: border-color .15s;
+}
+.paper-opt:hover { border-color: var(--primary); }
+.paper-opt.sel { border-color: var(--primary); background: var(--primary-soft); }
+.paper-opt .t { font-weight: 700; font-size: 15px; }
+.paper-opt .d { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.mode-row { display: flex; gap: 8px; margin-bottom: 14px; }
+.mode-opt {
+  flex: 1; border: 2px solid var(--line); border-radius: var(--radius); padding: 10px; cursor: pointer; text-align: center;
+}
+.mode-opt.sel { border-color: var(--primary); background: var(--primary-soft); }
+.mode-opt .t { font-weight: 600; font-size: 14px; }
+.mode-opt .d { font-size: 11px; color: var(--sub); }
+.big-btn {
+  width: 100%; padding: 12px; border: none; border-radius: var(--radius);
+  background: var(--primary); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.big-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.exam-head {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+  position: sticky; top: 52px; z-index: 40; background: var(--bg); padding: 8px 0;
+}
+.progress { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--primary); border-radius: 3px; transition: width .2s; }
+.exam-count { font-size: 13px; color: var(--sub); white-space: nowrap; }
+.timer { font-size: 13px; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qnav { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+.qnav button {
+  width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--line); background: var(--card);
+  color: var(--sub); cursor: pointer; font-size: 11px; font-family: inherit;
+}
+.qnav button.cur { border-color: var(--primary); color: var(--primary); font-weight: 700; }
+.qnav button.done { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+.qnav button.multi-q::after { content: ""; display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--orange); margin: -2px auto 0; }
+.exam-opts .opt-row { cursor: pointer; }
+.exam-opts .opt-row.picked { background: var(--primary-soft); border-color: var(--primary); }
+.exam-opts .opt-row.picked .letter { color: var(--primary); }
+.exam-foot { display: flex; gap: 10px; margin-top: 14px; }
+.sec-btn {
+  flex: 1; padding: 11px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--card); color: var(--text); font-size: 14px; cursor: pointer; font-family: inherit;
+}
+.sec-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+
+/* ===== 结果页 ===== */
+.score-card { text-align: center; padding: 30px 16px; }
+.score-num { font-size: 48px; font-weight: 800; }
+.score-num small { font-size: 18px; color: var(--sub); font-weight: 400; }
+.score-sub { color: var(--sub); margin-top: 6px; font-size: 14px; }
+.review-item { margin-bottom: 10px; }
+.review-head { display: flex; align-items: center; gap: 8px; }
+.tag-right { margin-left: auto; font-size: 12px; font-weight: 600; }
+.tag-right.ok { color: var(--green); }
+.tag-right.bad { color: var(--red); }
+
+/* ===== 错题本 ===== */
+.wrong-toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+.danger-btn {
+  border: 1px solid var(--red); background: none; color: var(--red); border-radius: var(--radius);
+  padding: 8px 12px; cursor: pointer; font-size: 13px; font-family: inherit;
+}
+
+@media (max-width: 600px) {
+  .stats-strip { display: none; }
+  .wrap { padding: 12px 10px 90px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">📚 CDA <b>Level 1</b> 模拟题库</div>
+    <div class="stats-strip" id="statsStrip"></div>
+    <button class="icon-btn" id="themeBtn" title="切换深色/浅色">🌙</button>
+  </div>
+</header>
+
+<div class="wrap" id="main"></div>
+
+<nav>
+  <div class="nav-inner">
+    <button data-tab="bank" class="active"><span class="ico">📖</span>题库</button>
+    <button data-tab="exam"><span class="ico">📝</span>模拟考试</button>
+    <button data-tab="wrong"><span class="ico">❌</span>错题本 <span class="badge" id="wrongBadge" style="display:none"></span></button>
+  </div>
+</nav>
+
+<script>
+/* ============================================================
+ * 数据与本地存储（纯前端，localStorage 记忆）
+ * ============================================================ */
+const QUESTIONS = window.QUESTIONS;
+QUESTIONS.forEach((q, i) => { q.id = i; q.multi = q.answer.length > 1; });
+const PAPERS = { 1: "模拟题 1", 2: "模拟题 2", 3: "模拟题 3" };
+const LS = {
+  wrong: "cda_wrong_v1",      // {id: {count, lastTs}}
+  stats: "cda_stats_v1",      // {answered, correct}
+  theme: "cda_theme_v1",
+  history: "cda_history_v1",  // 最近考试成绩
+};
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); },
+};
+let wrongMap = store.get(LS.wrong, {});
+let stats = store.get(LS.stats, { answered: 0, correct: 0 });
+
+function saveWrong() { store.set(LS.wrong, wrongMap); updateBadge(); updateStatsStrip(); }
+function saveStats() { store.set(LS.stats, stats); updateStatsStrip(); }
+
+function updateBadge() {
+  const n = Object.keys(wrongMap).length;
+  const b = document.getElementById("wrongBadge");
+  b.style.display = n ? "" : "none";
+  b.textContent = n > 99 ? "99+" : n;
+}
+function updateStatsStrip() {
+  const acc = stats.answered ? Math.round(stats.correct / stats.answered * 100) : 0;
+  document.getElementById("statsStrip").innerHTML =
+    `题库 <b>${QUESTIONS.length}</b> · 已练 <b>${stats.answered}</b> · 错题 <b>${Object.keys(wrongMap).length}</b> · 正确率 <b>${acc}%</b>`;
+}
+
+/* ============================================================
+ * 主题
+ * ============================================================ */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.getElementById("themeBtn").textContent = t === "dark" ? "☀️" : "🌙";
+  store.set(LS.theme, t);
+}
+document.getElementById("themeBtn").onclick = () =>
+  applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+applyTheme(store.get(LS.theme, "light"));
+
+/* ============================================================
+ * Tab 切换
+ * ============================================================ */
+let activeTab = "bank";
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.onclick = () => {
+    activeTab = btn.dataset.tab;
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b === btn));
+    render();
+  };
+});
+
+const main = document.getElementById("main");
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function render() {
+  if (activeTab === "bank") renderBank();
+  else if (activeTab === "exam") renderExam();
+  else renderWrong();
+  window.scrollTo(0, 0);
+}
+
+/* ============================================================
+ * 题目卡片渲染（题库 & 复习共用）
+ * ============================================================ */
+function questionCard(q, opts = {}) {
+  const { showAnswer = false, highlight = "", userPick = null, isCorrect = null, picked = null } = opts;
+  const hl = (s) => {
+    s = esc(s);
+    if (!highlight) return s;
+    try {
+      const re = new RegExp(esc(highlight).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+      return s.replace(re, m => `<mark>${m}</mark>`);
+    } catch { return s; }
+  };
+  let optHtml = "";
+  for (const k of ["A", "B", "C", "D"]) {
+    let cls = "opt-row";
+    if (showAnswer || isCorrect !== null) {
+      if (q.answer.includes(k)) cls += " correct";
+      else if (userPick && userPick.includes(k)) cls += " wrong-pick";
+    } else if (picked && picked.includes(k)) {
+      cls += " picked";
+    }
+    optHtml += `<div class="${cls}"><span class="letter">${k}</span><span>${hl(q.options[k] || "")}</span></div>`;
+  }
+  const revealed = showAnswer || isCorrect !== null;
+  return `
+  <div class="card" data-qid="${q.id}">
+    <div class="q-meta">
+      <span class="pill ${q.multi ? "multi" : "single"}">${q.multi ? "多选" : "单选"}</span>
+      <span class="pill paper">${PAPERS[q.paper]} · 第${q.num}题</span>
+      ${wrongMap[q.id] ? `<span class="pill" style="background:var(--red-soft);color:var(--red)">错${wrongMap[q.id].count}次</span>` : ""}
+      <div class="q-actions">
+        <button class="mini-btn act-mark" title="标记为错题">${wrongMap[q.id] ? "移出错错题本" : "加入错题本"}</button>
+      </div>
+    </div>
+    <div class="q-title">${hl(q.question)}</div>
+    <div class="exam-opts" style="cursor:default">${optHtml}</div>
+    ${revealed ? `
+    <div class="answer-block show">
+      <div class="ans">答案：${q.answer.join("")}</div>
+      <div class="exp">${hl(q.explanation || "无")}</div>
+    </div>` : `
+    <div class="reveal">
+      <button class="reveal-btn">查看答案与解析</button>
+      <div class="answer-block">
+        <div class="ans">答案：${q.answer.join("")}</div>
+        <div class="exp">${hl(q.explanation || "无")}</div>
+      </div>
+    </div>`}
+  </div>`;
+}
+
+function bindCardEvents(container) {
+  container.querySelectorAll(".reveal-btn").forEach(btn => {
+    btn.onclick = () => {
+      const block = btn.nextElementSibling;
+      block.classList.toggle("show");
+      btn.style.display = block.classList.contains("show") ? "none" : "";
+    };
+  });
+  container.querySelectorAll(".act-mark").forEach(btn => {
+    btn.onclick = () => {
+      const qid = +btn.closest(".card").dataset.qid;
+      if (wrongMap[qid]) delete wrongMap[qid]; else wrongMap[qid] = { count: 1, lastTs: Date.now() };
+      saveWrong();
+      render();
+    };
+  });
+}
+
+/* ============================================================
+ * 题库页
+ * ============================================================ */
+const bankState = { query: "", paper: 0, type: "all", page: 0, perPage: 30 };
+
+function renderBank() {
+  const filtered = QUESTIONS.filter(q => {
+    if (bankState.paper && q.paper !== bankState.paper) return false;
+    if (bankState.type === "single" && q.multi) return false;
+    if (bankState.type === "multi" && !q.multi) return false;
+    if (bankState.type === "wrong" && !wrongMap[q.id]) return false;
+    if (bankState.query) {
+      const kw = bankState.query.toLowerCase();
+      const hay = (q.question + " " + Object.values(q.options).join(" ") + " " + q.explanation + " " + q.answer.join("")).toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+  const pages = Math.max(1, Math.ceil(filtered.length / bankState.perPage));
+  if (bankState.page >= pages) bankState.page = pages - 1;
+  const slice = filtered.slice(bankState.page * bankState.perPage, (bankState.page + 1) * bankState.perPage);
+
+  main.innerHTML = `
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="mag">🔍</span>
+        <input id="searchInput" placeholder="搜索题目 / 选项 / 解析…（按 / 快速聚焦）" value="${esc(bankState.query)}">
+        <button class="clear" id="clearBtn" ${bankState.query ? "style=display:block" : ""}>✕</button>
+      </div>
+      <button class="filter-btn ${bankState.type==="all"?"active":""}" data-type="all">全部</button>
+      <button class="filter-btn ${bankState.type==="single"?"active":""}" data-type="single">单选</button>
+      <button class="filter-btn ${bankState.type==="multi"?"active":""}" data-type="multi">多选</button>
+      <button class="filter-btn ${bankState.type==="wrong"?"active":""}" data-type="wrong">仅错题</button>
+    </div>
+    <div class="toolbar">
+      ${[0,1,2,3].map(p => `<button class="filter-btn ${bankState.paper===p?"active":""}" data-paper="${p}">${p===0?"全部卷":PAPERS[p]}</button>`).join("")}
+    </div>
+    <div class="result-count">共 ${filtered.length} 题${bankState.query ? `（匹配 "${esc(bankState.query)}"）` : ""}</div>
+    <div id="qList">${slice.map(q => questionCard(q, { highlight: bankState.query })).join("") || '<div class="empty">没有找到匹配的题目</div>'}</div>
+    ${pages > 1 ? `
+    <div style="display:flex;justify-content:center;gap:10px;margin-top:16px;align-items:center">
+      <button class="sec-btn" id="prevPage" style="flex:0 0 90px" ${bankState.page===0?"disabled":""}>上一页</button>
+      <span style="font-size:13px;color:var(--sub)">${bankState.page+1} / ${pages}</span>
+      <button class="sec-btn" id="nextPage" style="flex:0 0 90px" ${bankState.page===pages-1?"disabled":""}>下一页</button>
+    </div>` : ""}
+  `;
+
+  bindCardEvents(main);
+
+  const input = document.getElementById("searchInput");
+  let timer;
+  input.oninput = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      bankState.query = input.value.trim();
+      bankState.page = 0;
+      renderBank();
+      document.getElementById("searchInput").focus();
+      document.getElementById("searchInput").setSelectionRange(9999, 9999);
+    }, 250);
+  };
+  document.getElementById("clearBtn").onclick = () => { bankState.query = ""; bankState.page = 0; renderBank(); document.getElementById("searchInput").focus(); };
+  main.querySelectorAll("[data-type]").forEach(b => b.onclick = () => { bankState.type = b.dataset.type; bankState.page = 0; renderBank(); });
+  main.querySelectorAll("[data-paper]").forEach(b => b.onclick = () => { bankState.paper = +b.dataset.paper; bankState.page = 0; renderBank(); });
+  const prev = document.getElementById("prevPage"), next = document.getElementById("nextPage");
+  if (prev) prev.onclick = () => { bankState.page--; renderBank(); window.scrollTo(0, 200); };
+  if (next) next.onclick = () => { bankState.page++; renderBank(); window.scrollTo(0, 200); };
+}
+
+// 按 "/" 聚焦搜索
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && activeTab === "bank" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault();
+    const i = document.getElementById("searchInput");
+    if (i) i.focus();
+  }
+});
+
+/* ============================================================
+ * 模拟考试
+ * ============================================================ */
+const examState = {
+  phase: "setup",     // setup / doing / result
+  paper: 1,
+  mode: "exam",       // exam 考试模式 / practice 背题模式
+  order: [],          // 题目 id 序列
+  picks: {},          // id -> [letters]
+  idx: 0,
+  startTime: 0,
+  timerId: null,
+  elapsed: 0,
+};
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60), ss = s % 60;
+  return `${m}:${String(ss).padStart(2, "0")}`;
+}
+
+function startExam() {
+  let pool;
+  if (examState.paper === 0) {
+    // 随机抽 30 题混合
+    pool = [...QUESTIONS].sort(() => Math.random() - .5).slice(0, 30);
+  } else {
+    pool = QUESTIONS.filter(q => q.paper === examState.paper);
+  }
+  examState.order = pool.map(q => q.id);
+  examState.picks = {};
+  examState.recorded = {};
+  examState.idx = 0;
+  examState.phase = "doing";
+  examState.startTime = Date.now();
+  clearInterval(examState.timerId);
+  examState.timerId = setInterval(() => {
+    examState.elapsed = Math.floor((Date.now() - examState.startTime) / 1000);
+    const el = document.getElementById("timer");
+    if (el) el.textContent = fmtTime(examState.elapsed);
+  }, 1000);
+  render();
+}
+
+function stopTimer() { clearInterval(examState.timerId); }
+
+function currentQ() { return QUESTIONS[examState.order[examState.idx]]; }
+
+function renderExam() {
+  if (examState.phase === "setup") return renderExamSetup();
+  if (examState.phase === "doing") return renderExamDoing();
+  return renderExamResult();
+}
+
+function renderExamSetup() {
+  const counts = { 1: 0, 2: 0, 3: 0 };
+  QUESTIONS.forEach(q => counts[q.paper]++);
+  main.innerHTML = `
+    <div class="card setup-card">
+      <h3>📝 模拟考试</h3>
+      <div class="paper-grid">
+        ${[1,2,3].map(p => `
+          <div class="paper-opt ${examState.paper===p?"sel":""}" data-paper="${p}">
+            <div class="t">${PAPERS[p]}</div><div class="d">${counts[p]} 题</div>
+          </div>`).join("")}
+        <div class="paper-opt ${examState.paper===0?"sel":""}" data-paper="0">
+          <div class="t">🎲 随机抽题</div><div class="d">30 题混合</div>
+        </div>
+      </div>
+      <div class="mode-row">
+        <div class="mode-opt ${examState.mode==="exam"?"sel":""}" data-mode="exam">
+          <div class="t">考试模式</div><div class="d">答完交卷出分，错题自动入库</div>
+        </div>
+        <div class="mode-opt ${examState.mode==="practice"?"sel":""}" data-mode="practice">
+          <div class="t">背题模式</div><div class="d">选完即判对错并显示解析</div>
+        </div>
+      </div>
+      <button class="big-btn" id="startBtn">开始答题</button>
+      ${history().length ? `<div style="margin-top:14px">
+        <div style="font-size:13px;color:var(--sub);margin-bottom:6px">最近成绩</div>
+        ${history().slice(-3).reverse().map(h => `
+          <div class="card" style="margin-bottom:6px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:13px">${h.label}</span>
+            <span><b style="color:var(--primary)">${h.score}</b> 分 · ${h.date}</span>
+          </div>`).join("")}
+      </div>` : ""}
+    </div>`;
+  main.querySelectorAll(".paper-opt").forEach(el => el.onclick = () => { examState.paper = +el.dataset.paper; renderExam(); });
+  main.querySelectorAll(".mode-opt").forEach(el => el.onclick = () => { examState.mode = el.dataset.mode; renderExam(); });
+  document.getElementById("startBtn").onclick = startExam;
+}
+
+function history() { return store.get(LS.history, []); }
+
+function renderExamDoing() {
+  const q = currentQ();
+  const pick = examState.picks[q.id] || [];
+  const answeredCnt = examState.order.filter(id => (examState.picks[id] || []).length).length;
+  const isPractice = examState.mode === "practice";
+  const done = isPractice && pick.length > 0;
+
+  main.innerHTML = `
+    <div class="exam-head">
+      <span class="exam-count">${examState.idx + 1} / ${examState.order.length}</span>
+      <div class="progress"><div style="width:${(examState.idx + 1) / examState.order.length * 100}%"></div></div>
+      <span class="timer" id="timer">${fmtTime(examState.elapsed)}</span>
+      <button class="mini-btn" id="quitBtn" style="color:var(--red)">退出</button>
+    </div>
+    <div class="qnav" id="qnav">
+      ${examState.order.map((id, i) => {
+        const qq = QUESTIONS[id];
+        const cls = [i === examState.idx ? "cur" : "", (examState.picks[id] || []).length ? "done" : "", qq.multi ? "multi-q" : ""].join(" ");
+        return `<button class="${cls}" data-i="${i}">${i + 1}</button>`;
+      }).join("")}
+    </div>
+    ${questionCard(q, {
+      showAnswer: done && isPractice,
+      userPick: done ? pick : null,
+      isCorrect: done ? isPickCorrect(q, pick) : null,
+      picked: done && isPractice ? null : pick,
+    })}
+    ${isPractice ? "" : `<div style="font-size:12px;color:var(--sub);margin:-4px 0 8px">${q.multi ? "多选题：需选出所有正确项" : "单选题"} · 已答 ${answeredCnt}/${examState.order.length}</div>`}
+    <div class="exam-foot">
+      <button class="sec-btn" id="prevBtn" ${examState.idx === 0 ? "disabled" : ""}>← 上一题</button>
+      ${examState.idx < examState.order.length - 1
+        ? `<button class="sec-btn primary" id="nextBtn">下一题 →</button>`
+        : `<button class="sec-btn primary" id="submitBtn">交卷</button>`}
+    </div>`;
+
+  // 选项点击
+  main.querySelectorAll(".exam-opts .opt-row").forEach((row, oi) => {
+    const letter = "ABCD"[oi];
+    if (done && isPractice) return;
+    row.onclick = () => {
+      const cur = examState.picks[q.id] || [];
+      if (q.multi) {
+        const set = new Set(cur);
+        set.has(letter) ? set.delete(letter) : set.add(letter);
+        examState.picks[q.id] = [...set].sort();
+      } else {
+        examState.picks[q.id] = [letter];
+      }
+      if (isPractice) {
+        // 背题模式：选完即判（只记一次）
+        if (!examState.recorded[q.id]) {
+          examState.recorded[q.id] = true;
+          recordAnswer(q, examState.picks[q.id]);
+        }
+        renderExamDoing();
+      } else {
+        renderExamDoing();
+      }
+    };
+  });
+  main.querySelectorAll("#qnav button").forEach(b => b.onclick = () => { examState.idx = +b.dataset.i; renderExamDoing(); });
+  const pb = document.getElementById("prevBtn");
+  if (pb && !pb.disabled) pb.onclick = () => { examState.idx--; renderExamDoing(); };
+  const nb = document.getElementById("nextBtn");
+  if (nb) nb.onclick = () => { examState.idx++; renderExamDoing(); };
+  const sb = document.getElementById("submitBtn");
+  if (sb) sb.onclick = finishExam;
+  document.getElementById("quitBtn").onclick = () => {
+    if (confirm("确定退出本次答题？")) { stopTimer(); examState.phase = "setup"; render(); }
+  };
+}
+
+function isPickCorrect(q, pick) {
+  if (!pick || !pick.length) return false;
+  const a = [...q.answer].sort().join("");
+  const p = [...pick].sort().join("");
+  return a === p;
+}
+
+function recordAnswer(q, pick) {
+  stats.answered++;
+  const ok = isPickCorrect(q, pick);
+  if (ok) stats.correct++;
+  if (!ok) {
+    const w = wrongMap[q.id] || { count: 0 };
+    w.count++; w.lastTs = Date.now();
+    wrongMap[q.id] = w;
+  } else {
+    delete wrongMap[q.id];  // 答对自动移出错题本
+  }
+  saveStats(); saveWrong();
+}
+
+function finishExam() {
+  const un = examState.order.filter(id => !(examState.picks[id] || []).length).length;
+  if (un > 0 && !confirm(`还有 ${un} 题未作答，确定交卷？`)) return;
+  stopTimer();
+  let correct = 0;
+  examState.order.forEach(id => {
+    const q = QUESTIONS[id];
+    const pick = examState.picks[id] || [];
+    if (pick.length && !examState.recorded[id]) recordAnswer(q, pick);
+    if (isPickCorrect(q, pick)) correct++;
+  });
+  const total = examState.order.length;
+  const score = Math.round(correct / total * 100);
+  const label = examState.paper === 0 ? "随机抽题" : PAPERS[examState.paper];
+  const h = history();
+  h.push({ label, score, correct, total, date: new Date().toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }), elapsed: examState.elapsed });
+  store.set(LS.history, h.slice(-20));
+  examState.phase = "result";
+  render();
+}
+
+function renderExamResult() {
+  const total = examState.order.length;
+  let correct = 0;
+  examState.order.forEach(id => { if (isPickCorrect(QUESTIONS[id], examState.picks[id] || [])) correct++; });
+  const wrongIds = examState.order.filter(id => !isPickCorrect(QUESTIONS[id], examState.picks[id] || []));
+  const score = Math.round(correct / total * 100);
+  const color = score >= 80 ? "var(--green)" : score >= 60 ? "var(--orange)" : "var(--red)";
+  const label = examState.paper === 0 ? "随机抽题" : PAPERS[examState.paper];
+
+  main.innerHTML = `
+    <div class="card score-card">
+      <div class="score-num" style="color:${color}">${score}<small> 分</small></div>
+      <div class="score-sub">${label} · 答对 ${correct}/${total} · 用时 ${fmtTime(examState.elapsed)} · 错题 ${wrongIds.length} 道已入错题本</div>
+      <div style="display:flex;gap:10px;margin-top:18px">
+        <button class="sec-btn" id="againBtn">再来一次</button>
+        <button class="sec-btn primary" id="toWrongBtn">去复习错题</button>
+      </div>
+    </div>
+    <div style="font-weight:600;margin:16px 0 10px">📋 答题回顾（错题在前）</div>
+    ${[...wrongIds, ...examState.order.filter(id => !wrongIds.includes(id))].map(id => {
+      const q = QUESTIONS[id];
+      const pick = examState.picks[id] || [];
+      const ok = isPickCorrect(q, pick);
+      return `<div class="review-item">
+        <div class="review-head" style="margin-bottom:6px">
+          <span class="pill ${q.multi ? "multi" : "single"}">${q.multi ? "多选" : "单选"}</span>
+          <span class="pill paper">${PAPERS[q.paper]} · 第${q.num}题</span>
+          <span class="tag-right ${ok ? "ok" : "bad"}">${ok ? "✓ 正确" : pick.length ? "✗ 你选 " + pick.join("") + "，正确 " + q.answer.join("") : "○ 未作答"}</span>
+        </div>
+        ${questionCard(q, { showAnswer: true, userPick: pick, isCorrect: ok })}
+      </div>`;
+    }).join("")}`;
+
+  bindCardEvents(main);
+  document.getElementById("againBtn").onclick = () => startExam();
+  document.getElementById("toWrongBtn").onclick = () => { activeTab = "wrong"; document.querySelectorAll("nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === "wrong")); render(); };
+}
+
+/* ============================================================
+ * 错题本
+ * ============================================================ */
+const wrongState = { practice: false, idx: 0 };
+
+function renderWrong() {
+  const ids = Object.keys(wrongMap).map(Number).sort((a, b) => wrongMap[b].lastTs - wrongMap[a].lastTs);
+  if (!ids.length) {
+    main.innerHTML = `<div class="empty">🎉 错题本空空如也<br><span style="font-size:12px">做错的题会自动收进来，答对后自动移出</span></div>`;
+    return;
+  }
+  if (wrongState.practice) return renderWrongPractice(ids);
+
+  main.innerHTML = `
+    <div class="wrong-toolbar">
+      <button class="big-btn" style="flex:1" id="startPractice">🔁 重练错题（${ids.length} 题）</button>
+      <button class="danger-btn" id="clearWrong">清空</button>
+    </div>
+    <div class="result-count">共 ${ids.length} 道错题（最近错的在前），答对后自动移出</div>
+    ${ids.map(id => questionCard(QUESTIONS[id], { showAnswer: true })).join("")}`;
+  bindCardEvents(main);
+  document.getElementById("startPractice").onclick = () => { wrongState.practice = true; wrongState.idx = 0; renderWrong(); };
+  document.getElementById("clearWrong").onclick = () => {
+    if (confirm(`确定清空全部 ${ids.length} 道错题？`)) { wrongMap = {}; saveWrong(); renderWrong(); }
+  };
+}
+
+function renderWrongPractice(ids) {
+  if (wrongState.idx >= ids.length) {
+    main.innerHTML = `
+      <div class="card score-card">
+        <div style="font-size:40px">🎉</div>
+        <div class="score-sub" style="font-size:16px;margin-top:8px">本轮 ${ids.length} 道错题已练完</div>
+        <div style="display:flex;gap:10px;margin-top:18px">
+          <button class="sec-btn" id="backBtn">返回错题本</button>
+        </div>
+      </div>`;
+    document.getElementById("backBtn").onclick = () => { wrongState.practice = false; renderWrong(); };
+    return;
+  }
+  const q = QUESTIONS[ids[wrongState.idx]];
+  main.innerHTML = `
+    <div class="exam-head">
+      <span class="exam-count">错题 ${wrongState.idx + 1} / ${ids.length}</span>
+      <div class="progress"><div style="width:${wrongState.idx / ids.length * 100}%"></div></div>
+      <button class="mini-btn" id="quitBtn" style="color:var(--red)">退出</button>
+    </div>
+    ${questionCard(q, {})}
+    <div class="exam-foot">
+      <button class="sec-btn primary" id="nextBtn">${wrongState.idx === ids.length - 1 ? "完成" : "下一题 →"}</button>
+    </div>`;
+  bindCardEvents(main);
+  document.getElementById("quitBtn").onclick = () => { wrongState.practice = false; renderWrong(); };
+  document.getElementById("nextBtn").onclick = () => { wrongState.idx++; renderWrong(); };
+}
+
+/* ============================================================
+ * 启动
+ * ============================================================ */
+updateBadge();
+updateStatsStrip();
+render();
+</script>
+</body>
+</html>
