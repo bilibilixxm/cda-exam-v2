@@ -120,6 +120,17 @@ nav button.active { color: var(--primary); font-weight: 600; }
 mark { background: var(--orange-soft); color: inherit; border-radius: 2px; padding: 0 1px; }
 
 .q-title { font-weight: 600; margin: 8px 0 10px; }
+.q-imgs { margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.q-imgs img {
+  max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius);
+  background: #fff; cursor: zoom-in;
+}
+.q-img-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 999;
+  display: flex; align-items: center; justify-content: center; cursor: zoom-out;
+  padding: 24px;
+}
+.q-img-overlay img { max-width: 95%; max-height: 95%; border-radius: 8px; background: #fff; }
 .q-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .opt-row {
   display: flex; gap: 8px; padding: 7px 10px; border-radius: 8px; margin-bottom: 4px;
@@ -339,6 +350,9 @@ function questionCard(q, opts = {}) {
     optHtml += `<div class="${cls}"><span class="letter">${k}</span><span>${hl(q.options[k] || "")}</span></div>`;
   }
   const revealed = showAnswer || isCorrect !== null;
+  const imgHtml = (q.img && q.img.length)
+    ? `<div class="q-imgs">${q.img.map(src => `<img src="${src}" alt="题目配图" loading="lazy">`).join("")}</div>`
+    : "";
   return `
   <div class="card" data-qid="${q.id}">
     <div class="q-meta">
@@ -350,6 +364,7 @@ function questionCard(q, opts = {}) {
       </div>
     </div>
     <div class="q-title">${hl(q.question)}</div>
+    ${imgHtml}
     <div class="exam-opts" style="cursor:default">${optHtml}</div>
     ${revealed ? `
     <div class="answer-block show">
@@ -365,6 +380,21 @@ function questionCard(q, opts = {}) {
     </div>`}
   </div>`;
 }
+
+/* 题目配图点击放大 */
+document.addEventListener("click", (e) => {
+  const img = e.target.closest(".q-imgs img");
+  if (img) {
+    const ov = document.createElement("div");
+    ov.className = "q-img-overlay";
+    ov.innerHTML = `<img src="${img.src}" alt="放大查看">`;
+    ov.onclick = () => ov.remove();
+    document.body.appendChild(ov);
+    return;
+  }
+  const ov = e.target.closest(".q-img-overlay");
+  if (ov) ov.remove();
+});
 
 function bindCardEvents(container) {
   container.querySelectorAll(".reveal-btn").forEach(btn => {
@@ -471,6 +501,7 @@ const examState = {
   mode: "exam",       // exam 考试模式 / practice 背题模式
   order: [],          // 题目 id 序列
   picks: {},          // id -> [letters]
+  recorded: {},       // id -> true（背题模式已判过 / 已计分的题）
   idx: 0,
   startTime: 0,
   timerId: null,
@@ -719,57 +750,116 @@ function renderExamResult() {
 /* ============================================================
  * 错题本
  * ============================================================ */
-const wrongState = { practice: false, idx: 0 };
+const wrongState = { practice: false, idx: 0, ids: [], picks: {}, recorded: {} };
 
 function renderWrong() {
   const ids = Object.keys(wrongMap).map(Number).sort((a, b) => wrongMap[b].lastTs - wrongMap[a].lastTs);
+  // 重练进行中即使用户已答对把错题移出，也继续用本轮快照练完
+  if (wrongState.practice && wrongState.idx < wrongState.ids.length) return renderWrongPractice(ids);
   if (!ids.length) {
     main.innerHTML = `<div class="empty">🎉 错题本空空如也<br><span style="font-size:12px">做错的题会自动收进来，答对后自动移出</span></div>`;
     return;
   }
-  if (wrongState.practice) return renderWrongPractice(ids);
 
   main.innerHTML = `
     <div class="wrong-toolbar">
-      <button class="big-btn" style="flex:1" id="startPractice">🔁 重练错题（${ids.length} 题）</button>
+      <button class="big-btn" style="flex:1" id="startPractice">🔁 重练错题（${ids.length} 题）· 可作答判分</button>
       <button class="danger-btn" id="clearWrong">清空</button>
     </div>
     <div class="result-count">共 ${ids.length} 道错题（最近错的在前），答对后自动移出</div>
     ${ids.map(id => questionCard(QUESTIONS[id], { showAnswer: true })).join("")}`;
   bindCardEvents(main);
-  document.getElementById("startPractice").onclick = () => { wrongState.practice = true; wrongState.idx = 0; renderWrong(); };
+  document.getElementById("startPractice").onclick = () => {
+    wrongState.practice = true;
+    wrongState.ids = [...ids];       // 快照，答对移出错题本后本轮列表不受影响
+    wrongState.picks = {};
+    wrongState.recorded = {};
+    wrongState.idx = 0;
+    renderWrong();
+  };
   document.getElementById("clearWrong").onclick = () => {
     if (confirm(`确定清空全部 ${ids.length} 道错题？`)) { wrongMap = {}; saveWrong(); renderWrong(); }
   };
 }
 
 function renderWrongPractice(ids) {
-  if (wrongState.idx >= ids.length) {
+  const list = wrongState.ids && wrongState.ids.length ? wrongState.ids : ids;
+  if (wrongState.idx >= list.length) {
+    const okCnt = list.filter(id => wrongState.recorded[id] && isPickCorrect(QUESTIONS[id], wrongState.picks[id] || [])).length;
     main.innerHTML = `
       <div class="card score-card">
         <div style="font-size:40px">🎉</div>
-        <div class="score-sub" style="font-size:16px;margin-top:8px">本轮 ${ids.length} 道错题已练完</div>
+        <div class="score-sub" style="font-size:16px;margin-top:8px">本轮 ${list.length} 道错题已练完 · 答对 ${okCnt} 道</div>
         <div style="display:flex;gap:10px;margin-top:18px">
           <button class="sec-btn" id="backBtn">返回错题本</button>
+          <button class="sec-btn primary" id="reBtn">再练一轮</button>
         </div>
       </div>`;
     document.getElementById("backBtn").onclick = () => { wrongState.practice = false; renderWrong(); };
+    document.getElementById("reBtn").onclick = () => startWrongPractice(list.filter(id => wrongMap[id]));
     return;
   }
-  const q = QUESTIONS[ids[wrongState.idx]];
+  const q = QUESTIONS[list[wrongState.idx]];
+  const pick = wrongState.picks[q.id] || [];
+  const done = !!wrongState.recorded[q.id];
+  const needConfirm = q.multi && pick.length > 0 && !done;
+
   main.innerHTML = `
     <div class="exam-head">
-      <span class="exam-count">错题 ${wrongState.idx + 1} / ${ids.length}</span>
-      <div class="progress"><div style="width:${wrongState.idx / ids.length * 100}%"></div></div>
+      <span class="exam-count">错题 ${wrongState.idx + 1} / ${list.length}</span>
+      <div class="progress"><div style="width:${wrongState.idx / list.length * 100}%"></div></div>
       <button class="mini-btn" id="quitBtn" style="color:var(--red)">退出</button>
     </div>
-    ${questionCard(q, {})}
+    ${questionCard(q, {
+      showAnswer: done,
+      userPick: done ? pick : null,
+      isCorrect: done ? isPickCorrect(q, pick) : null,
+      picked: done ? null : pick,
+    })}
     <div class="exam-foot">
-      <button class="sec-btn primary" id="nextBtn">${wrongState.idx === ids.length - 1 ? "完成" : "下一题 →"}</button>
-    </div>`;
+      ${needConfirm ? `<button class="sec-btn primary" id="confirmBtn">确认答案 ✓</button>` : ""}
+      <button class="sec-btn ${needConfirm ? "" : "primary"}" id="nextBtn">${wrongState.idx === list.length - 1 ? "完成" : "下一题 →"}</button>
+    </div>
+    ${needConfirm ? `<div style="font-size:12px;color:var(--orange);text-align:center;margin-top:8px">多选题：选齐后点「确认答案」再判对错</div>` : ""}
+    ${done ? "" : `<div style="font-size:12px;color:var(--sub);text-align:center;margin-top:8px">${q.multi ? "多选题：需选出所有正确项" : "单选题：点选项立即判对错"}</div>`}`;
+
   bindCardEvents(main);
+  if (!done) {
+    main.querySelectorAll(".exam-opts .opt-row").forEach((row, oi) => {
+      row.onclick = () => {
+        const letter = "ABCD"[oi];
+        if (q.multi) {
+          const set = new Set(pick);
+          set.has(letter) ? set.delete(letter) : set.add(letter);
+          wrongState.picks[q.id] = [...set].sort();
+          renderWrong();
+        } else {
+          wrongState.picks[q.id] = [letter];
+          wrongState.recorded[q.id] = true;
+          recordAnswer(q, wrongState.picks[q.id]);
+          renderWrong();
+        }
+      };
+    });
+    const cb = document.getElementById("confirmBtn");
+    if (cb) cb.onclick = () => {
+      wrongState.recorded[q.id] = true;
+      recordAnswer(q, wrongState.picks[q.id] || []);
+      renderWrong();
+    };
+  }
   document.getElementById("quitBtn").onclick = () => { wrongState.practice = false; renderWrong(); };
   document.getElementById("nextBtn").onclick = () => { wrongState.idx++; renderWrong(); };
+}
+
+function startWrongPractice(ids) {
+  if (!ids.length) return;
+  wrongState.practice = true;
+  wrongState.ids = [...ids];
+  wrongState.picks = {};
+  wrongState.recorded = {};
+  wrongState.idx = 0;
+  renderWrong();
 }
 
 /* ============================================================
